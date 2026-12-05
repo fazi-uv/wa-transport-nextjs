@@ -125,6 +125,13 @@ export default function BookingWidget({
   const [success, setSuccess] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [editing, setEditing] = useState<"pickup" | "dropoff" | null>(null);
+  const needsSignInRef = useRef<HTMLDivElement>(null);
+
+  // When a guest taps Book and is told to sign in, scroll that message into
+  // view so the tap always gives visible feedback on a phone.
+  useEffect(() => {
+    if (needsSignIn) needsSignInRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [needsSignIn]);
 
   // Live ride state for the screenshot's "Driver found" flow.
   const [activeRide, setActiveRide] = useState<Ride | null>(null);
@@ -476,29 +483,36 @@ export default function BookingWidget({
           </div>
         </div>
 
-        {/* Choose your ride */}
+        {/* Choose your ride — every option centred, with its own photo below it */}
         <div>
-          <p className="text-[0.82rem] font-bold tracking-[0.2em] text-slate-400">CHOOSE YOUR RIDE</p>
-          <div className="mt-3 grid grid-cols-4 gap-2.5">
+          <p className="text-center text-[0.82rem] font-bold tracking-[0.2em] text-slate-400">CHOOSE YOUR RIDE</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
             {(Object.keys(CAR_CARD) as CarClass[]).map((c) => {
               const active = carClass === c;
+              const meta = CAR_CARD[c];
               return (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCarClass(c)}
-                  className={`rounded-2xl border px-1 py-3 text-center transition ${
+                  aria-pressed={active}
+                  className={`overflow-hidden rounded-2xl border text-center transition ${
                     active
                       ? "border-[#f5b942] bg-gradient-to-b from-[#ffd166] to-[#f5b942] shadow-[0_10px_24px_rgba(245,185,66,0.3)]"
                       : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
                   }`}
                 >
-                  <span className={`block text-[0.92rem] font-bold leading-tight ${active ? "text-[#231600]" : "text-white"}`}>
+                  <span className={`mt-3 block text-[0.95rem] font-bold leading-tight ${active ? "text-[#231600]" : "text-white"}`}>
                     {c}
                   </span>
-                  <span className={`mt-1 block text-[0.85rem] font-semibold ${active ? "text-[#231600]" : "text-slate-300"}`}>
+                  <span className={`mt-0.5 block text-[0.85rem] font-semibold ${active ? "text-[#231600]" : "text-slate-300"}`}>
                     {formatFare(fareFor(c))}
                   </span>
+                  <span className={`mt-1 block text-[0.72rem] ${active ? "text-[#231600]/80" : "text-slate-400"}`}>
+                    {meta.body} • {meta.seats}
+                  </span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={meta.photo} alt={`${c} car`} className="mt-3 h-24 w-full object-cover" />
                 </button>
               );
             })}
@@ -526,7 +540,7 @@ export default function BookingWidget({
         {cancelNote && <Notice tone="ok">{cancelNote}</Notice>}
         {routeError && <Notice tone="warn">{routeError}</Notice>}
         {needsSignIn && (
-          <div className="glass-soft space-y-3 p-4">
+          <div ref={needsSignInRef} className="glass-soft space-y-3 p-4">
             <p className="text-sm font-bold text-white">Sign in to book this ride</p>
             <p className="text-sm leading-relaxed text-slate-400">
               You&apos;re browsing as a guest, and confirming a ride needs a signed-in account. Sign in with your
@@ -735,7 +749,7 @@ export default function BookingWidget({
               {busy ? "Booking…" : "Schedule this ride"}
             </button>
             {needsSignIn && (
-              <div className="glass-soft space-y-3 p-4">
+              <div ref={needsSignInRef} className="glass-soft space-y-3 p-4">
                 <p className="text-sm font-bold text-white">Sign in to schedule this ride</p>
                 <p className="text-sm leading-relaxed text-slate-400">
                   You&apos;re browsing as a guest, and scheduling a ride needs a signed-in account. Sign in with

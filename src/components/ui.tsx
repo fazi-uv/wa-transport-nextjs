@@ -43,6 +43,13 @@ export const CAR_META: Record<CarClass, { seats: string; bags: string; note: str
   Premium: { seats: "4 seats", bags: "3 bags", note: "Luxury cars, top drivers" },
 };
 
+export const CAR_PHOTOS: Record<CarClass, string> = {
+  Standard: "/cars/car-standard.jpg",
+  Comfort: "/cars/car-comfort.jpg",
+  XL: "/cars/car-xl.jpg",
+  Premium: "/cars/car-premium.jpg",
+};
+
 export function CarClassPicker({
   value,
   onChange,
@@ -62,22 +69,25 @@ export function CarClassPicker({
             key={c}
             type="button"
             onClick={() => onChange(c)}
-            className={`rounded-2xl border p-3 text-left transition ${
+            aria-pressed={active}
+            className={`overflow-hidden rounded-2xl border text-center transition ${
               active
                 ? "border-sky-400/70 bg-sky-400/15 shadow-[0_0_0_3px_rgba(56,189,248,0.15)]"
                 : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
             }`}
           >
-            <span className="block text-sm font-bold text-white">{c}</span>
-            <span className="mt-0.5 block text-[0.72rem] text-slate-400">{CAR_META[c].note}</span>
-            <span className="mt-1.5 block text-[0.72rem] text-slate-300">
+            <span className="block px-3 pt-3 text-sm font-bold text-white">{c}</span>
+            <span className="mt-0.5 block px-3 text-[0.72rem] text-slate-400">{CAR_META[c].note}</span>
+            <span className="mt-1.5 block px-3 text-[0.72rem] text-slate-300">
               {CAR_META[c].seats} · {CAR_META[c].bags}
             </span>
             {fare && (
-              <span className="mt-1 block text-[0.72rem] font-semibold text-sky-300">
+              <span className="mt-1 block px-3 text-[0.72rem] font-semibold text-sky-300">
                 from ${fare.base.toFixed(2)} + ${fare.perKm.toFixed(2)}/km
               </span>
             )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={CAR_PHOTOS[c]} alt={`${c} car`} className="mt-3 h-20 w-full object-cover" />
           </button>
         );
       })}
