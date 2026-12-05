@@ -43,9 +43,12 @@ export interface FaresResponse {
 
 export interface UserProfile {
   name: string;
-  email: string;
+  /** Email is absent for guest sessions (name + phone only, no OTP). */
+  email?: string;
   phone: string;
   role: "customer" | "driver";
+  /** True for a "Continue as a Guest" session: no email, no OTP, no auth token. */
+  guest?: boolean;
 }
 
 export interface Ride {

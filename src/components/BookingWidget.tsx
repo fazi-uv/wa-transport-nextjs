@@ -101,10 +101,13 @@ export default function BookingWidget({
   mode,
   profile,
   onRideCreated,
+  onRequireSignIn,
 }: {
   mode: "now" | "schedule";
   profile: UserProfile;
   onRideCreated: (ride: Ride) => void;
+  /** Called when a guest tries to book — the app routes them to email sign-in. */
+  onRequireSignIn?: () => void;
 }) {
   const [pickup, setPickup] = useState(EXAMPLE_PICKUP);
   const [dropoff, setDropoff] = useState(EXAMPLE_DROPOFF);
@@ -120,6 +123,7 @@ export default function BookingWidget({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [editing, setEditing] = useState<"pickup" | "dropoff" | null>(null);
 
   // Live ride state for the screenshot's "Driver found" flow.
@@ -275,6 +279,12 @@ export default function BookingWidget({
     setError("");
     setSuccess("");
     setCancelNote("");
+    // Guests have no auth token, and the backend requires one for rides.
+    // No fake booking: route the guest to the email sign-in instead.
+    if (profile.guest) {
+      setNeedsSignIn(true);
+      return;
+    }
     if (!pickup.trim() || !dropoff.trim()) {
       setError("Enter a pickup and a drop-off address in Sydney.");
       return;
@@ -307,7 +317,7 @@ export default function BookingWidget({
       fare: estimate ?? undefined,
       customerName: profile.name,
       customerPhone: profile.phone,
-      customerEmail: profile.email,
+      customerEmail: profile.email ?? "",
     });
     setBusy(false);
     if (!r.ok) {
@@ -515,6 +525,18 @@ export default function BookingWidget({
         {error && <Notice tone="error">{error}</Notice>}
         {cancelNote && <Notice tone="ok">{cancelNote}</Notice>}
         {routeError && <Notice tone="warn">{routeError}</Notice>}
+        {needsSignIn && (
+          <div className="glass-soft space-y-3 p-4">
+            <p className="text-sm font-bold text-white">Sign in to book this ride</p>
+            <p className="text-sm leading-relaxed text-slate-400">
+              You&apos;re browsing as a guest, and confirming a ride needs a signed-in account. Sign in with your
+              email — no booking was made.
+            </p>
+            <button type="button" className="btn-gold w-full" onClick={() => onRequireSignIn?.()}>
+              Sign in with email
+            </button>
+          </div>
+        )}
 
         {/* Gold CTA + subtext */}
         <div>
@@ -712,6 +734,18 @@ export default function BookingWidget({
             <button type="button" className="btn-gold w-full text-base" disabled={busy} onClick={submit}>
               {busy ? "Booking…" : "Schedule this ride"}
             </button>
+            {needsSignIn && (
+              <div className="glass-soft space-y-3 p-4">
+                <p className="text-sm font-bold text-white">Sign in to schedule this ride</p>
+                <p className="text-sm leading-relaxed text-slate-400">
+                  You&apos;re browsing as a guest, and scheduling a ride needs a signed-in account. Sign in with
+                  your email — no ride was booked.
+                </p>
+                <button type="button" className="btn-gold w-full" onClick={() => onRequireSignIn?.()}>
+                  Sign in with email
+                </button>
+              </div>
+            )}
             <p className="text-center text-xs text-slate-500">
               No payment is taken now. You pay only after a driver accepts your ride.
             </p>

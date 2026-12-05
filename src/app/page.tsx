@@ -7,7 +7,7 @@ import ProfileTab from "@/components/ProfileTab";
 import RidesTab from "@/components/RidesTab";
 import WalletTab from "@/components/WalletTab";
 import { Logo } from "@/components/ui";
-import { getProfile, type Ride, type UserProfile } from "@/lib/api";
+import { getProfile, setProfile as saveProfile, setToken, type Ride, type UserProfile } from "@/lib/api";
 
 /**
  * Bottom menu — exactly Faraz's screenshot: Home / Rides / Wallet / Profile.
@@ -76,6 +76,14 @@ export default function Home() {
     setTab("rides");
   }
 
+  /** A guest tried to book: drop the guest session and show the email sign-in. */
+  function handleRequireSignIn() {
+    setToken(null);
+    saveProfile(null);
+    setProfile(null);
+    setTab("home");
+  }
+
   if (!ready) {
     return (
       <div className="grid min-h-screen place-items-center">
@@ -117,7 +125,14 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-3">
             <span className="hidden text-right leading-tight sm:block">
-              <span className="block text-sm font-bold text-white">{profile.name}</span>
+              <span className="block text-sm font-bold text-white">
+                {profile.name}
+                {profile.guest && (
+                  <span className="ml-2 rounded-full border border-sky-400/40 bg-sky-400/15 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-sky-300">
+                    GUEST
+                  </span>
+                )}
+              </span>
               <span className="block text-xs text-slate-400">{profile.phone}</span>
             </span>
             <button
@@ -134,7 +149,7 @@ export default function Home() {
 
       <div className="mx-auto max-w-6xl px-4 pt-6">
         {tab === "home" && (
-          <BookingWidget mode="now" profile={profile} onRideCreated={handleRideCreated} />
+          <BookingWidget mode="now" profile={profile} onRideCreated={handleRideCreated} onRequireSignIn={handleRequireSignIn} />
         )}
 
         {tab === "rides" && (
@@ -163,7 +178,7 @@ export default function Home() {
                 Schedule a ride for later — pick a date and time, and pay only after a driver accepts.
               </p>
             </div>
-            <BookingWidget mode="schedule" profile={profile} onRideCreated={handleRideCreated} />
+            <BookingWidget mode="schedule" profile={profile} onRideCreated={handleRideCreated} onRequireSignIn={handleRequireSignIn} />
           </>
         )}
 
@@ -187,6 +202,7 @@ export default function Home() {
               profile={profile}
               onProfileChange={setProfile}
               onSignOut={() => setProfile(null)}
+              onRequireSignIn={handleRequireSignIn}
               onOpenRides={() => setTab("rides")}
               onOpenWallet={() => setTab("wallet")}
             />

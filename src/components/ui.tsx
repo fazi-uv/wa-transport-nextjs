@@ -1,24 +1,21 @@
 import type { CarClass } from "@/lib/api";
 import { CAR_CLASSES } from "@/lib/api";
 
-/** WA Transport logo: blue car + location pin, as approved. */
+/** WA Transport logo: the real logo image (blue car + location pin,
+ * "WA TRANSPORT — RIDE • BOOKING • TRAVEL"). Plain img: this is a static
+ * export, so no next/image optimisation is available. */
 export function Logo({ size = 40 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <span
-        className="grid place-items-center rounded-2xl"
-        style={{
-          width: size,
-          height: size,
-          background: "linear-gradient(150deg,#38bdf8,#2563eb 70%)",
-          boxShadow: "0 10px 24px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.4)",
-        }}
-      >
-        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 1 1 18.5 10.8C18.5 15.6 12 21 12 21Z" fill="#fff" opacity="0.95" />
-          <circle cx="12" cy="10.5" r="2.6" fill="#2563eb" />
-        </svg>
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/wa-transport-logo.png"
+        alt="WA Transport logo"
+        width={size}
+        height={size}
+        className="shrink-0 rounded-full bg-white object-cover"
+        style={{ width: size, height: size }}
+      />
       <span className="leading-none">
         <span className="block text-[1.05rem] font-extrabold tracking-tight text-white">WA Transport</span>
         <span className="block text-[0.68rem] font-semibold tracking-[0.18em] text-sky-300/90 mt-1">SYDNEY · AUSTRALIA</span>
