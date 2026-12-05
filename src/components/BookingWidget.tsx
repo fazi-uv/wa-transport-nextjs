@@ -16,7 +16,7 @@ import {
   type Ride,
   type UserProfile,
 } from "@/lib/api";
-import { attachAutocomplete, currentLocationAddress, getRoute, hasMapsKey, renderMap, type RouteInfo } from "@/lib/maps";
+import { attachAutocomplete, getDevicePosition, getRoute, hasMapsKey, renderMap, reverseGeocode, type LatLng, type RouteInfo } from "@/lib/maps";
 import { CarClassPicker, Field, Notice } from "./ui";
 
 /**
@@ -97,6 +97,12 @@ function todayStr(): string {
 
 type RidePhase = "idle" | "finding" | "found";
 
+// Ask for the customer's location once per page load, when they reach the
+// booking screen. The browser remembers the choice, so a grant or a denial
+// is never re-prompted; this flag also stops a dismissed prompt nagging
+// within the same visit.
+let locationRequested = false;
+
 export default function BookingWidget({
   mode,
   profile,
@@ -119,6 +125,7 @@ export default function BookingWidget({
   const [faresError, setFaresError] = useState("");
   const [route, setRoute] = useState<RouteInfo | null>(null);
   const [routeError, setRouteError] = useState("");
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -159,6 +166,30 @@ export default function BookingWidget({
       if (r.ok && r.data) setFares(r.data);
       else setFaresError(r.error ?? "Could not load fares.");
     });
+  }, []);
+
+  // Ask for the customer's location once, as soon as they reach the
+  // booking screen. The browser shows its own permission prompt — no
+  // custom prompt is built. If allowed, the pickup becomes their
+  // current address (when the Maps key is set); without a key the raw
+  // coordinates are kept for the map and no address is faked. If
+  // denied, unavailable or timed out, the site keeps working exactly
+  // as before — no error, no blocking, no repeat prompt.
+  useEffect(() => {
+    if (locationRequested) return;
+    locationRequested = true;
+    getDevicePosition()
+      .then(async (pos) => {
+        setUserLocation(pos);
+        if (!mapsKey) return;
+        try {
+          setPickup(await reverseGeocode(pos));
+        } catch {
+          // Keep the default pickup; the coordinates still centre the map.
+        }
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Places suggestions on the schedule form's address fields (Sydney only).
@@ -210,11 +241,12 @@ export default function BookingWidget({
     return () => clearTimeout(t);
   }, [pickup, dropoff, mapsKey]);
 
-  // Real map (never a demo map).
+  // Real map (never a demo map). Centres on the customer's own location
+  // until a route exists, then on the pickup / drop-off.
   useEffect(() => {
     if (!mapsKey || !mapRef.current) return;
-    renderMap(mapRef.current, route?.originLatLng, route?.destLatLng).catch(() => undefined);
-  }, [mapsKey, route, mode]);
+    renderMap(mapRef.current, route?.originLatLng, route?.destLatLng, userLocation ?? undefined).catch(() => undefined);
+  }, [mapsKey, route, mode, userLocation]);
 
   // Watch the booked ride: finding -> driver found (payment popup opens),
   // or the ride ends -> back to booking.
@@ -268,8 +300,9 @@ export default function BookingWidget({
     setLocating(true);
     setError("");
     try {
-      const address = await currentLocationAddress();
-      setPickup(address);
+      const pos = await getDevicePosition();
+      setUserLocation(pos);
+      setPickup(await reverseGeocode(pos));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not get your location.");
     } finally {

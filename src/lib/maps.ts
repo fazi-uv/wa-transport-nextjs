@@ -16,6 +16,36 @@ export function hasMapsKey(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
 }
 
+export type LatLng = { lat: number; lng: number };
+
+/**
+ * Raw device position from the browser's own geolocation prompt — no
+ * Maps key needed, and no address is invented from it.
+ */
+export function getDevicePosition(): Promise<LatLng> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    return Promise.reject(new Error("Location is not available on this device."));
+  }
+  return new Promise<LatLng>((resolve, reject) =>
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      reject,
+      { timeout: 10000 },
+    ),
+  );
+}
+
+/** Reverse-geocode coordinates into a street address (needs the Maps key). */
+export async function reverseGeocode(pos: LatLng): Promise<string> {
+  await loadGoogleMaps();
+  const google = window.google!;
+  const geocoder = new google.maps.Geocoder();
+  const res = await geocoder.geocode({ location: pos });
+  const address = res.results[0]?.formatted_address;
+  if (!address) throw new Error("Could not find an address for this location.");
+  return address;
+}
+
 export function loadGoogleMaps(): Promise<void> {
   if (typeof window === "undefined") return Promise.reject(new Error("No window."));
   if (window.google?.maps) return Promise.resolve();
@@ -91,31 +121,28 @@ export function attachAutocomplete(
 
 /** Reverse-geocode the device's current position into a Sydney street address. */
 export async function currentLocationAddress(): Promise<string> {
-  if (!navigator.geolocation) throw new Error("Location is not available on this device.");
-  const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 }),
-  );
-  await loadGoogleMaps();
-  const google = window.google!;
-  const geocoder = new google.maps.Geocoder();
-  const res = await geocoder.geocode({ location: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
-  const address = res.results[0]?.formatted_address;
-  if (!address) throw new Error("Could not find an address for your location.");
-  return address;
+  const pos = await getDevicePosition();
+  return reverseGeocode(pos);
 }
 
-/** Render a real map with pickup/drop-off markers into an element. */
+/**
+ * Render a real map with pickup/drop-off markers into an element.
+ * `you` is the customer's own device position: when there is no route
+ * yet the map centres on it (with a "You are here" marker, unless it
+ * is the same place as the pickup marker).
+ */
 export async function renderMap(
   el: HTMLElement,
   origin?: { lat: number; lng: number },
   destination?: { lat: number; lng: number },
+  you?: { lat: number; lng: number },
 ): Promise<void> {
   await loadGoogleMaps();
   const google = window.google!;
   const sydney = { lat: -33.8688, lng: 151.2093 };
   const map = new google.maps.Map(el, {
-    center: origin ?? sydney,
-    zoom: origin ? 13 : 12,
+    center: origin ?? you ?? sydney,
+    zoom: origin || you ? 13 : 12,
     disableDefaultUI: true,
     zoomControl: true,
     styles: [
@@ -128,6 +155,10 @@ export async function renderMap(
   });
   if (origin) new google.maps.Marker({ position: origin, map, title: "Pickup" });
   if (destination) new google.maps.Marker({ position: destination, map, title: "Drop-off" });
+  // "You are here" — skipped when it would sit on top of the pickup marker.
+  if (you && (!origin || Math.abs(you.lat - origin.lat) > 0.0005 || Math.abs(you.lng - origin.lng) > 0.0005)) {
+    new google.maps.Marker({ position: you, map, title: "You are here" });
+  }
   if (origin && destination) {
     const bounds = new google.maps.LatLngBounds();
     bounds.extend(origin);
