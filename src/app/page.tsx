@@ -104,9 +104,9 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen pb-28 md:pb-10">
-      {/* Desktop header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b16]/80 backdrop-blur-xl">
+    <main className="min-h-screen pb-28 pt-16 md:pb-10">
+      {/* Desktop header — fixed so it never scrolls away (sticky + backdrop-blur is flaky on iOS Safari) */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#070b16]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
@@ -210,9 +210,11 @@ export default function Home() {
         )}
       </div>
 
-      {/* Mobile bottom glass tab bar — Home / Rides / Wallet / Profile */}
+      {/* Mobile bottom glass tab bar — Home / Rides / Wallet / Profile.
+          Sticky (in flow) instead of fixed: bottom-fixed bars jump on iOS Safari
+          when the browser toolbar collapses/expands while scrolling; sticky stays put. */}
       <nav
-        className="fixed inset-x-4 bottom-3 z-40 flex rounded-full border border-white/15 bg-[#0b1226]/85 p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl md:hidden"
+        className="sticky bottom-3 z-40 mx-4 flex rounded-full border border-white/15 bg-[#0b1226]/85 p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl md:hidden"
         aria-label="App"
       >
         {NAV_TABS.map((t) => (
